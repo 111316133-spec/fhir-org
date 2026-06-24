@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>熟人熟戶互聯網 · 超級管理員後台</title>
+<style>
+  :root{
+    --ink:#1b2540;--muted:#6b7488;--bg:#eceef3;--surface:#fff;--line:#d8dce6;--line2:#e7eaf0;
+    --accent:#c8442f;--accent-d:#a8341f;--jade:#2e7d6b;--indigo:#3a5bd9;--amber:#9a6b12;--slate:#5b6478;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;--r:10px;
+  }
+  *{box-sizing:border-box}html,body{margin:0}
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  header.top{background:var(--ink);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header.top h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.5px}
+  header.top .tag{font-size:11px;background:var(--accent);padding:2px 8px;border-radius:20px;font-weight:700}
+  header.top input{font-family:var(--mono);font-size:12.5px;padding:7px 10px;border:0;border-radius:8px;width:320px;max-width:48vw}
+  header.top .spacer{flex:1}
+  button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;transition:.12s}
+  button:hover{border-color:var(--slate)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.primary:hover{background:var(--accent-d)}
+  button.ghost{background:transparent;border:0;color:var(--slate);padding:5px 8px}button.ghost:hover{background:var(--line2)}
+  button.sm{padding:5px 10px;font-size:12px}button.lite{background:#fff;color:var(--accent);border-color:#fff}
+  .wrap{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;padding:18px 24px;align-items:start}
+  @media(max-width:880px){.wrap{grid-template-columns:1fr}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .panel>.ph{padding:12px 16px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:10px}
+  .panel>.ph h2{font-size:13px;margin:0;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--slate)}
+  .panel .body{padding:14px 16px}
+  .stat{font-size:12px;color:var(--muted)}.stat b{color:var(--ink)}
+  .empty{color:var(--muted);padding:28px;text-align:center;border:1px dashed var(--line);border-radius:8px}
+  .empty b{display:block;color:var(--ink);margin-bottom:4px}
+  .node-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;border:1px solid transparent}
+  .node-row:hover{background:#f6f7fa;border-color:var(--line2)}
+  .node-row .nm{font-weight:600}.node-row .id{font-family:var(--mono);font-size:11px;color:var(--muted);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .node-row .acts{margin-left:auto;display:flex;gap:2px;opacity:0;transition:.12s}.node-row:hover .acts{opacity:1}
+  .children{margin-left:16px;border-left:2px solid var(--line2);padding-left:10px}
+  .badge{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:20px;border:1px solid currentColor;white-space:nowrap}
+  .b-govt{color:var(--indigo)}.b-prov{color:var(--jade)}.b-cg{color:var(--amber)}.b-edu{color:#7a4fb5}.b-reli{color:#b5557a}.b-other{color:var(--slate)}.b-none{color:#aab0bf}
+  .root-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+  /* log */
+  .logline{font-family:var(--mono);font-size:12px;padding:8px 10px;border-radius:8px;margin-bottom:7px;white-space:pre-wrap;word-break:break-word}
+  .logline.ok{background:#eaf6ef;color:#1d6b45;border:1px solid #bfe2cd}
+  .logline.err{background:#fbecea;color:#9a2b1c;border:1px solid #f0c9c2}
+  .logline.info{background:#f1f3f8;color:#3a4767;border:1px solid var(--line2)}
+  /* modal */
+  .ov{position:fixed;inset:0;background:rgba(20,26,46,.5);display:none;align-items:flex-start;justify-content:center;padding:30px 16px;z-index:50;overflow:auto}
+  .ov.show{display:flex}
+  .modal{background:#fff;border-radius:14px;width:100%;max-width:540px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal .mh{padding:16px 20px;border-bottom:1px solid var(--line2)}
+  .modal .mh h3{margin:0;font-size:15px}.modal .mh .sub{font-size:12px;color:var(--muted)}
+  .modal .mb{padding:18px 20px;max-height:64vh;overflow:auto}
+  .modal .mf{padding:14px 20px;border-top:1px solid var(--line2);display:flex;gap:8px;justify-content:flex-end}
+  label.fld{display:block;margin-bottom:12px}label.fld>span{display:block;font-size:12px;font-weight:600;color:var(--slate);margin-bottom:4px}label.fld>span em{color:var(--accent);font-style:normal}
+  input[type=text],select{font-family:var(--sans);font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%;color:var(--ink);background:#fff}
+  input[type=text]:focus,select:focus{outline:2px solid #c7d2f0;border-color:#9fb2e8}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .parentchip{display:inline-flex;align-items:center;gap:6px;background:#f2f4f9;border:1px solid var(--line2);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--slate);margin-bottom:14px}.parentchip b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>熟人熟戶互聯網</h1><span class="tag">超級管理員</span>
+  <input type="text" id="base" value="https://hapi.fhir.org/baseR4" placeholder="FHIR base">
+  <button class="sm lite" id="btnLoad">連線載入</button>
+  <span class="spacer"></span>
+  <button class="sm lite" id="btnRoot">＋ 新增根組織</button>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="ph"><h2>組織階層</h2><span class="stat" style="margin-left:auto"><b id="cnt">0</b> 個組織</span></div>
+    <div class="body"><div id="tree"></div></div>
+  </div>
+  <div class="panel">
+    <div class="ph"><h2>伺服器回應</h2><button class="ghost sm" id="btnClearLog" style="margin-left:auto">清除</button></div>
+    <div class="body"><div id="log"><div class="logline info">填入 FHIR base URL 後按「連線載入」。所有變更會即時送到伺服器。</div></div></div>
+  </div>
+</div>
+
+<div class="ov" id="ov">
+  <div class="modal">
+    <div class="mh"><h3 id="mTitle">新增組織</h3><div class="sub" id="mSub"></div></div>
+    <div class="mb">
+      <div id="parentChip"></div>
+      <label class="fld"><span>組織全銜 <em>*</em></span><input type="text" id="fName" placeholder="桃園市復興區華陵里辦公處"></label>
+      <label class="fld"><span>類別 type</span><select id="fType"></select></label>
+      <div class="grid2">
+        <label class="fld"><span>電話 (work)</span><input type="text" id="fPhone" placeholder="03-3912105"></label>
+        <label class="fld"><span>Email</span><input type="text" id="fEmail" placeholder="可留空"></label>
+      </div>
+      <div class="grid2">
+        <label class="fld"><span>縣市 city <em>*</em></span><input type="text" id="fCity" placeholder="桃園市"></label>
+        <label class="fld"><span>區/鎮 district <em>*</em></span><input type="text" id="fDistrict" placeholder="復興區"></label>
+      </div>
+      <label class="fld"><span>詳細地址 line（含里/鄰）<em>*</em></span><input type="text" id="fLine" placeholder="華陵里 7 鄰 20 號"></label>
+    </div>
+    <div class="mf"><button class="ghost" id="mCancel">取消</button><button class="primary" id="mSave">儲存至伺服器</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var TAG_SYS="urn:tcu:hsh", TAG_CODE="twcat2026";   // 本專案標籤
+var ID_SYS="urn:tcu:hsh:org";                       // 業務識別碼系統
+var TYPE_SYS="http://terminology.hl7.org/CodeSystem/organization-type";
+var TYPES=[
+  {code:"",label:"（不指定）",cls:"b-none"},
+  {code:"govt",label:"govt · 政府機關",disp:"Government",cls:"b-govt"},
+  {code:"prov",label:"prov · 醫療機構",disp:"Healthcare Provider",cls:"b-prov"},
+  {code:"cg",label:"cg · 社區團體/長照·文健站",disp:"Community Group",cls:"b-cg"},
+  {code:"edu",label:"edu · 教育機構",disp:"Educational Institute",cls:"b-edu"},
+  {code:"reli",label:"reli · 宗教機構/教會",disp:"Religious Institution",cls:"b-reli"},
+  {code:"other",label:"other · 其他",disp:"Other",cls:"b-other"}
+];
+function typeOf(c){for(var i=0;i<TYPES.length;i++)if(TYPES[i].code===c)return TYPES[i];return TYPES[0];}
+
+var store={};          // id -> raw FHIR Organization resource
+var list=[];           // [{id,name,typeCode,partOf,phone,email,city,district,line, raw}]
+var editId=null, pendingParent=null;
+
+function base(){return document.getElementById('base').value.trim().replace(/\/+$/,'');}
+function log(kind,msg){var d=document.createElement('div');d.className='logline '+kind;d.textContent=msg;var L=document.getElementById('log');L.insertBefore(d,L.firstChild);}
+function parentIdFromRef(ref){if(!ref)return null;var m=/Organization\/([^/]+)$/.exec(ref);return m?m[1]:(ref.indexOf('urn:uuid:')===0?ref.slice(9):null);}
+
+function parse(res){
+  var t="";if(res.type&&res.type[0]&&res.type[0].coding&&res.type[0].coding[0])t=res.type[0].coding[0].code||"";
+  var phone="",email="";(res.telecom||[]).forEach(function(c){if(c.system==="phone"&&!phone)phone=c.value;if(c.system==="email"&&!email)email=c.value;});
+  var a=(res.address&&res.address[0])||{};
+  return {id:res.id,name:res.name||"(未命名)",typeCode:t,partOf:parentIdFromRef(res.partOf&&res.partOf.reference),
+    phone:phone,email:email,city:a.city||"",district:a.district||"",line:(a.line&&a.line[0])||"",raw:res};
+}
+function byId(id){for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];return null;}
+function childrenOf(id){return list.filter(function(o){return o.partOf===id;});}
+function roots(){return list.filter(function(o){return !o.partOf||!byId(o.partOf);});}
+
+function loadAll(){
+  if(!base()){log('err','請先填 FHIR base URL');return;}
+  var url=base()+'/Organization?identifier='+encodeURIComponent(ID_SYS+'|')+'&_count=500';
+  log('info','GET '+url+' …');
+  fetch(url,{headers:{Accept:'application/fhir+json'}})
+  .then(function(r){return r.text().then(function(t){return{ok:r.ok,status:r.status,t:t};});})
+  .then(function(x){
+    if(!x.ok){log('err','HTTP '+x.status+'\n'+x.t.slice(0,600));return;}
+    var bundle=JSON.parse(x.t);
+    store={};list=[];
+    (bundle.entry||[]).forEach(function(e){if(e.resource&&e.resource.resourceType==="Organization"){store[e.resource.id]=e.resource;list.push(parse(e.resource));}});
+    log('ok','載入成功，共 '+list.length+' 筆 Organization');
+    render();
+  })
+  .catch(function(e){log('err','連線失敗：'+e.message+'（多半是 CORS 或 base URL 錯誤）');});
+}
+
+function render(){
+  document.getElementById('cnt').textContent=list.length;
+  var tree=document.getElementById('tree');
+  if(!list.length){tree.innerHTML='<div class="empty"><b>沒有資料</b>按上方「連線載入」，或「＋新增根組織」。</div>';return;}
+  tree.innerHTML='';roots().forEach(function(o){tree.appendChild(nodeEl(o,true));});
+}
+function nodeEl(o,isRoot){
+  var wrap=document.createElement('div');var row=document.createElement('div');row.className='node-row';var t=typeOf(o.typeCode);
+  if(isRoot){var d=document.createElement('span');d.className='root-dot';d.title='根組織';row.appendChild(d);}
+  var nm=document.createElement('span');nm.className='nm';nm.textContent=o.name;row.appendChild(nm);
+  var bd=document.createElement('span');bd.className='badge '+t.cls;bd.textContent=o.typeCode||'—';row.appendChild(bd);
+  var id=document.createElement('span');id.className='id';id.textContent=o.id;id.title=o.id;row.appendChild(id);
+  var acts=document.createElement('span');acts.className='acts';
+  acts.appendChild(mk('＋子組織',function(){openAdd(o.id);}));
+  acts.appendChild(mk('編輯',function(){openEdit(o.id);}));
+  acts.appendChild(mk('刪除',function(){del(o);},true));
+  row.appendChild(acts);wrap.appendChild(row);
+  var kids=childrenOf(o.id);
+  if(kids.length){var c=document.createElement('div');c.className='children';kids.forEach(function(k){c.appendChild(nodeEl(k,false));});wrap.appendChild(c);}
+  return wrap;
+}
+function mk(txt,fn,danger){var b=document.createElement('button');b.className='ghost sm';b.textContent=txt;if(danger)b.style.color='var(--accent)';b.onclick=fn;return b;}
+
+function fillType(sel){sel.innerHTML='';TYPES.forEach(function(t){var o=document.createElement('option');o.value=t.code;o.textContent=t.label;sel.appendChild(o);});}
+function openAdd(parentId){
+  editId=null;pendingParent=parentId;var p=parentId?byId(parentId):null;
+  document.getElementById('mTitle').textContent=parentId?'新增子組織':'新增根組織';
+  document.getElementById('mSub').textContent=parentId?'PUT /Organization/{新UUID} · partOf → Organization/'+parentId:'PUT /Organization/{新UUID} · 頂層（無 partOf）';
+  document.getElementById('parentChip').innerHTML=p?('<div class="parentchip">隸屬於 <b>'+esc(p.name)+'</b></div>'):'';
+  fillType(document.getElementById('fType'));
+  setF('',parentId?'prov':'govt','', '', p?p.city:'', p?p.district:'', '');
+  document.getElementById('fName').value='';
+  show('ov');document.getElementById('fName').focus();
+}
+function openEdit(id){
+  var o=byId(id);if(!o)return;editId=id;pendingParent=o.partOf;var p=o.partOf?byId(o.partOf):null;
+  document.getElementById('mTitle').textContent='編輯組織';
+  document.getElementById('mSub').textContent='PUT /Organization/'+id;
+  document.getElementById('parentChip').innerHTML=p?('<div class="parentchip">隸屬於 <b>'+esc(p.name)+'</b></div>'):'<div class="parentchip">根組織</div>';
+  fillType(document.getElementById('fType'));
+  document.getElementById('fName').value=o.name;
+  setF(o.typeCode,o.typeCode,o.phone,o.email,o.city,o.district,o.line);
+  show('ov');document.getElementById('fName').focus();
+}
+function setF(_x,type,phone,email,city,district,line){
+  document.getElementById('fType').value=type;
+  document.getElementById('fPhone').value=phone;document.getElementById('fEmail').value=email;
+  document.getElementById('fCity').value=city;document.getElementById('fDistrict').value=district;document.getElementById('fLine').value=line;
+}
+
+function buildResource(){
+  var name=val('fName').trim();if(!name){alert('請填組織全銜');return null;}
+  var res = editId? JSON.parse(JSON.stringify(store[editId]||{})) : {};
+  res.resourceType="Organization";
+  if(editId) res.id=editId;
+  res.name=name;
+  // 蓋上本專案標籤，之後才查得到自己的資料（公開伺服器有大量他人資料）
+  res.meta = res.meta || {};
+  var tags = (res.meta.tag||[]).filter(function(t){return !(t.system===TAG_SYS&&t.code===TAG_CODE);});
+  tags.push({system:TAG_SYS,code:TAG_CODE,display:"熟人熟戶互聯網"});
+  res.meta.tag = tags;
+  var tc=val('fType');
+  if(tc){res.type=[{coding:[{system:TYPE_SYS,code:tc,display:typeOf(tc).disp}]}];}else{delete res.type;}
+  var tel=[];var ph=val('fPhone').trim(),em=val('fEmail').trim();
+  if(ph)tel.push({system:"phone",value:ph,use:"work"});if(em)tel.push({system:"email",value:em,use:"work"});
+  if(tel.length)res.telecom=tel;else delete res.telecom;
+  var city=val('fCity').trim(),dist=val('fDistrict').trim(),line=val('fLine').trim();
+  if(city||dist||line){var a={use:"work"};if(line)a.line=[line];if(city)a.city=city;if(dist)a.district=dist;res.address=[a];}else delete res.address;
+  if(pendingParent){res.partOf={reference:"Organization/"+pendingParent};}else delete res.partOf;
+  return res;
+}
+function uuid(){return crypto.randomUUID?crypto.randomUUID():'org-'+Date.now()+'-'+Math.random().toString(16).slice(2);}
+function saveOrg(){
+  var res=buildResource();if(!res)return;
+  if(!base()){alert('請先填 base URL');return;}
+  // 一律用 PUT 到固定 id：新建時自己配 UUID。PUT 是更新或建立，可重複執行、不會觸發公開站的「重複建立」攔截。
+  var id = editId || uuid();
+  res.id = id;
+  // 加業務識別碼，讓內容在共用伺服器上唯一（避開 HAPI 重複偵測，meta/tag 不算在內）
+  res.identifier = (res.identifier||[]).filter(function(i){return i.system!==ID_SYS;});
+  res.identifier.push({system:ID_SYS,value:id});
+  var url=base()+'/Organization/'+id, method='PUT';
+  log('info',method+' '+url+' …');
+  fetch(url,{method:method,headers:{'Content-Type':'application/fhir+json',Accept:'application/fhir+json'},body:JSON.stringify(res)})
+  .then(function(r){return r.text().then(function(t){return{ok:r.ok,status:r.status,t:t};});})
+  .then(function(x){
+    if(!x.ok){log('err','HTTP '+x.status+'\n'+x.t.slice(0,800));return;}
+    var saved={};try{saved=JSON.parse(x.t);}catch(e){}
+    log('ok','HTTP '+x.status+' ✓ '+(editId?'已更新 ':'已建立 ')+(saved.id||''));
+    hide('ov');loadAll();
+  })
+  .catch(function(e){log('err','失敗：'+e.message);});
+}
+function del(o){
+  var kids=childrenOf(o.id);
+  if(!confirm((kids.length?('此組織底下有 '+kids.length+' 個子組織，伺服器可能因參考完整性拒絕刪除。\n'):'')+'確定刪除「'+o.name+'」？'))return;
+  log('info','DELETE '+base()+'/Organization/'+o.id+' …');
+  fetch(base()+'/Organization/'+o.id,{method:'DELETE',headers:{Accept:'application/fhir+json'}})
+  .then(function(r){return r.text().then(function(t){return{ok:r.ok,status:r.status,t:t};});})
+  .then(function(x){
+    if(!x.ok){log('err','HTTP '+x.status+'\n'+x.t.slice(0,800));return;}
+    log('ok','HTTP '+x.status+' ✓ 已刪除 '+o.id);loadAll();
+  })
+  .catch(function(e){log('err','失敗：'+e.message);});
+}
+
+function val(id){return document.getElementById(id).value;}
+function show(id){document.getElementById(id).classList.add('show');}
+function hide(id){document.getElementById(id).classList.remove('show');}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+document.getElementById('btnLoad').onclick=loadAll;
+document.getElementById('btnRoot').onclick=function(){openAdd(null);};
+document.getElementById('mSave').onclick=saveOrg;
+document.getElementById('mCancel').onclick=function(){hide('ov');};
+document.getElementById('btnClearLog').onclick=function(){document.getElementById('log').innerHTML='';};
+document.getElementById('ov').addEventListener('click',function(e){if(e.target.id==='ov')hide('ov');});
+// optional ?base= prefill
+var qp=new URLSearchParams(location.search).get('base');if(qp)document.getElementById('base').value=qp;
+render();
+loadAll();
+</script>
+</body>
+</html>

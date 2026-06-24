@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>在地資源查詢 · 熟人熟戶互聯網</title>
+<style>
+  :root{
+    --ink:#1b2540;--muted:#717a8c;--bg:#f4f6fa;--surface:#fff;--line:#e2e6ee;--line2:#eef1f6;
+    --accent:#c8442f;--jade:#2e7d6b;--jade-bg:#e9f4f0;--indigo:#3a5bd9;--amber:#9a6b12;--amber-bg:#f6efe0;
+    --sans:"Inter","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}html,body{margin:0}
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .hero{background:linear-gradient(160deg,#1b2540,#283566);color:#fff;padding:30px 22px 26px}
+  .hero .inner{max-width:760px;margin:0 auto}
+  .hero h1{font-size:23px;margin:0 0 4px;font-weight:800;letter-spacing:.5px}
+  .hero p{margin:0;color:#aeb7d6;font-size:14px}
+  .hero .cfg{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+  .hero input{font-family:var(--mono);font-size:12.5px;padding:8px 10px;border:0;border-radius:8px;flex:1;min-width:220px}
+  .hero button{cursor:pointer;border:0;background:var(--accent);color:#fff;border-radius:8px;padding:8px 16px;font-weight:700;font-size:13px}
+  .main{max-width:760px;margin:0 auto;padding:18px 22px 60px}
+  .crumb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:14px}
+  .crumb a{color:var(--indigo);cursor:pointer;font-weight:600}
+  .crumb a:hover{text-decoration:underline}
+  .crumb .sep{color:#c4cad6}
+  .here{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+  .here .kind{font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--muted);text-transform:uppercase}
+  .here h2{margin:4px 0 10px;font-size:20px}
+  .here .meta{display:flex;flex-direction:column;gap:6px;font-size:14px;color:#3a4358}
+  .here .meta a{color:var(--accent);font-weight:700;text-decoration:none}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:30px;padding:7px 15px;font-size:13px;font-weight:600;color:var(--muted)}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .sec-h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:20px 0 10px}
+  .folder{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:.12s}
+  .folder:hover{border-color:#b9c2d8;transform:translateY(-1px);box-shadow:0 4px 14px rgba(27,37,64,.06)}
+  .folder .ic{width:38px;height:38px;border-radius:10px;background:#eef1fb;color:var(--indigo);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+  .folder .nm{font-weight:700}.folder .sub{font-size:12.5px;color:var(--muted)}
+  .folder .arrow{margin-left:auto;color:#c4cad6;font-size:20px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.cards{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .card .top{display:flex;align-items:center;gap:10px}
+  .card .ic{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+  .ic.prov{background:var(--jade-bg);color:var(--jade)}.ic.cg{background:var(--amber-bg);color:var(--amber)}
+  .ic.reli{background:#f7e9ef;color:#b5557a}.ic.edu{background:#f0eafa;color:#7a4fb5}.ic.other{background:#eef1f6;color:#5b6478}.ic.govt{background:#eef1fb;color:var(--indigo)}
+  .card .nm{font-weight:700;font-size:15.5px;line-height:1.3}
+  .typetag{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px}
+  .t-prov{background:var(--jade-bg);color:var(--jade)}.t-cg{background:var(--amber-bg);color:var(--amber)}.t-reli{background:#f7e9ef;color:#b5557a}.t-edu{background:#f0eafa;color:#7a4fb5}.t-other{background:#eef1f6;color:#5b6478}.t-govt{background:#eef1fb;color:var(--indigo)}
+  .card .addr{font-size:13px;color:var(--muted)}
+  .card .call{margin-top:auto;display:flex;gap:8px}
+  .card .call a{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:14px;padding:9px;border-radius:10px}
+  .call a.tel{background:var(--accent);color:#fff}
+  .call a.mail{background:#eef1f6;color:#3a4358}
+  .empty{color:var(--muted);padding:34px;text-align:center;background:#fff;border:1px dashed var(--line);border-radius:14px}
+  .empty b{display:block;color:var(--ink);margin-bottom:4px}
+  .loading{color:var(--muted);padding:34px;text-align:center}
+</style>
+</head>
+<body>
+<div class="hero"><div class="inner">
+  <h1>在地資源查詢</h1>
+  <p>以「里」為單位，找到你身邊最直接的醫療與長照窗口。</p>
+  <div class="cfg">
+    <input type="text" id="base" value="https://hapi.fhir.org/baseR4" placeholder="FHIR base URL">
+    <button id="btnLoad">載入</button>
+  </div>
+</div></div>
+
+<div class="main">
+  <div class="crumb" id="crumb"></div>
+  <div id="here"></div>
+  <div class="filters" id="filters" style="display:none">
+    <span class="chip on" data-f="all">全部</span>
+    <span class="chip" data-f="prov">🏥 醫療</span>
+    <span class="chip" data-f="cg">🤝 社區・長照</span>
+  </div>
+  <div id="content"><div class="empty"><b>請先載入</b>填入 FHIR base URL 後按「載入」。</div></div>
+</div>
+
+<script>
+"use strict";
+var TAG_SYS="urn:tcu:hsh", TAG_CODE="twcat2026";   // 只查本專案蓋了標籤的組織
+var ID_SYS="urn:tcu:hsh:org";                       // 業務識別碼系統（用來查詢本專案資料）
+var TYPE_META={
+  govt:{label:"政府機關",icon:"🏛"},prov:{label:"醫療機構",icon:"🏥"},cg:{label:"社區・長照",icon:"🤝"},
+  edu:{label:"教育機構",icon:"🎓"},reli:{label:"宗教・教會",icon:"⛪"},other:{label:"其他",icon:"📍"},"":{label:"單位",icon:"📍"}
+};
+function meta(c){return TYPE_META[c]||TYPE_META[""];}
+
+var list=[], current=null, filter="all";
+function base(){return document.getElementById('base').value.trim().replace(/\/+$/,'');}
+function parentIdFromRef(ref){if(!ref)return null;var m=/Organization\/([^/]+)$/.exec(ref);return m?m[1]:null;}
+function parse(res){
+  var t="";if(res.type&&res.type[0]&&res.type[0].coding&&res.type[0].coding[0])t=res.type[0].coding[0].code||"";
+  var phone="",email="";(res.telecom||[]).forEach(function(c){if(c.system==="phone"&&!phone)phone=c.value;if(c.system==="email"&&!email)email=c.value;});
+  var a=(res.address&&res.address[0])||{};
+  var line=(a.line&&a.line.join(" "))||"";
+  var addr=[a.city,a.district,line].filter(Boolean).join(" ");
+  return {id:res.id,name:res.name||"未命名單位",typeCode:t,partOf:parentIdFromRef(res.partOf&&res.partOf.reference),phone:phone,email:email,addr:addr,district:a.district||""};
+}
+function byId(id){for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];return null;}
+function childrenOf(id){return list.filter(function(o){return o.partOf===id;});}
+function roots(){return list.filter(function(o){return !o.partOf||!byId(o.partOf);});}
+function isFolder(o){return childrenOf(o.id).length>0;} // 有子層 → 可下鑽
+
+function load(){
+  if(!base()){msg('<div class="empty"><b>需要 base URL</b>請先填 FHIR base URL。</div>');return;}
+  document.getElementById('content').innerHTML='<div class="loading">載入中…</div>';
+  fetch(base()+'/Organization?identifier='+encodeURIComponent(ID_SYS+'|')+'&_count=500',{headers:{Accept:'application/fhir+json'}})
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+  .then(function(b){
+    list=[];(b.entry||[]).forEach(function(e){if(e.resource&&e.resource.resourceType==="Organization")list.push(parse(e.resource));});
+    current=null;filter="all";
+    document.querySelectorAll('.chip').forEach(function(c){c.classList.toggle('on',c.getAttribute('data-f')==="all");});
+    draw();
+  })
+  .catch(function(e){msg('<div class="empty"><b>載入失敗</b>'+esc(e.message)+'（可能是 CORS 或網址錯誤）。</div>');});
+}
+
+function draw(){
+  var node=current?byId(current):null;
+  drawCrumb(node);
+  drawHere(node);
+  var kids = node? childrenOf(node.id) : roots();
+  var folders=kids.filter(isFolder), leaves=kids.filter(function(k){return !isFolder(k);});
+  // filter applies to leaf resources
+  var shown=leaves.filter(function(k){return filter==="all"||k.typeCode===filter;});
+  document.getElementById('filters').style.display = leaves.length? 'flex':'none';
+
+  var html="";
+  if(folders.length){
+    html+='<div class="sec-h">'+(node?'下層單位':'選擇縣市')+'</div>';
+    folders.forEach(function(f){
+      var m=meta(f.typeCode), kidsN=childrenOf(f.id).length;
+      html+='<div class="folder" onclick="go(\''+f.id+'\')"><div class="ic">'+m.icon+'</div>'+
+            '<div><div class="nm">'+esc(f.name)+'</div><div class="sub">'+m.label+' · 含 '+kidsN+' 個下層單位</div></div>'+
+            '<div class="arrow">›</div></div>';
+    });
+  }
+  if(leaves.length){
+    html+='<div class="sec-h">在地資源</div>';
+    if(!shown.length){html+='<div class="empty">此分類目前沒有資源。</div>';}
+    else{html+='<div class="cards">'+shown.map(card).join('')+'</div>';}
+  }
+  if(!folders.length && !leaves.length){
+    html+='<div class="empty"><b>'+(node?'此單位沒有下層資源':'目前查無資料')+'</b>'+(node?'可往上一層查看其他窗口。':'請先用管理工具新增並上傳組織。')+'</div>';
+  }
+  document.getElementById('content').innerHTML=html;
+}
+function card(o){
+  var m=meta(o.typeCode), tc=o.typeCode||"other";
+  var tel=o.phone?('<a class="tel" href="tel:'+esc(o.phone.replace(/[^0-9+]/g,''))+'">撥號 '+esc(o.phone)+'</a>'):'';
+  var mail=o.email?('<a class="mail" href="mailto:'+esc(o.email)+'">Email</a>'):'';
+  var call=(tel||mail)?('<div class="call">'+tel+mail+'</div>'):'';
+  return '<div class="card"><div class="top"><div class="ic '+tc+'">'+m.icon+'</div>'+
+         '<div><div class="nm">'+esc(o.name)+'</div><span class="typetag t-'+tc+'">'+m.label+'</span></div></div>'+
+         (o.addr?('<div class="addr">📍 '+esc(o.addr)+'</div>'):'')+call+'</div>';
+}
+function drawHere(node){
+  var box=document.getElementById('here');
+  if(!node){box.innerHTML='';return;}
+  var m=meta(node.typeCode);
+  var tel=node.phone?('<a href="tel:'+esc(node.phone.replace(/[^0-9+]/g,''))+'">📞 '+esc(node.phone)+'</a>'):'';
+  var addr=node.addr?('<span>📍 '+esc(node.addr)+'</span>'):'';
+  box.innerHTML='<div class="here"><div class="kind">'+m.icon+' '+m.label+'</div><h2>'+esc(node.name)+'</h2>'+
+    ((tel||addr)?('<div class="meta">'+addr+tel+'</div>'):'')+'</div>';
+}
+function drawCrumb(node){
+  var path=[],c=node;while(c){path.unshift(c);c=c.partOf?byId(c.partOf):null;}
+  var html='<a onclick="go(null)">全部地區</a>';
+  path.forEach(function(p,i){html+='<span class="sep">›</span>'+(i===path.length-1?('<span>'+esc(p.name)+'</span>'):('<a onclick="go(\''+p.id+'\')">'+esc(p.name)+'</a>'));});
+  document.getElementById('crumb').innerHTML=html;
+}
+function go(id){current=id;filter="all";document.querySelectorAll('.chip').forEach(function(c){c.classList.toggle('on',c.getAttribute('data-f')==="all");});draw();window.scrollTo({top:0,behavior:'smooth'});}
+
+function msg(h){document.getElementById('content').innerHTML=h;document.getElementById('crumb').innerHTML='';document.getElementById('here').innerHTML='';document.getElementById('filters').style.display='none';}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+document.getElementById('btnLoad').onclick=load;
+document.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){filter=c.getAttribute('data-f');document.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===c);});draw();};});
+var qp=new URLSearchParams(location.search).get('base');if(qp){document.getElementById('base').value=qp;}
+load();
+window.go=go;
+</script>
+</body>
+</html>
